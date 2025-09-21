@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Villa Command — Dashboard intelligent</title>
+  <style>
+    :root{
+      --bg:#071422; --card:#071a2a; --glass: rgba(255,255,255,0.02);
+      --accent:#06b6d4; --accent-2:#7c3aed; --muted:#9fb3c8; --ok:#10b981; --warn:#f59e0b; --danger:#ef4444;
+      --card-radius:14px; --shadow: 0 10px 30px rgba(2,6,23,0.6);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#03111a 120%);color:#e6f6fb}
+    .app{max-width:1200px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    .brand{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:var(--shadow)}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .layout{display:grid;grid-template-columns:360px 1fr;gap:18px;margin-top:18px}
+
+    /* LEFT SIDEBAR */
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:var(--card-radius);padding:14px;box-shadow:var(--shadow)}
+    .sidebar .section{margin-bottom:14px}
+    .rooms{display:grid;grid-template-columns:1fr;gap:10px}
+    .room{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:rgba(255,255,255,0.01);cursor:pointer}
+    .room.active{outline:2px solid rgba(124,58,237,0.12)}
+    .room .dot{width:12px;height:12px;border-radius:3px;background:var(--accent)}
+
+    .thermo{display:flex;flex-direction:column;gap:8px}
+    .thermo .big{font-size:42px;font-weight:700}
+    .thermo .small{font-size:13px;color:var(--muted)}
+    .slider{width:100%}
+
+    /* MAIN AREA */
+    .main-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+    .card{padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+
+    .devices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .device{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,0.01)}
+    .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#021223}
+
+    .scene-grid{display:flex;gap:8px;flex-wrap:wrap}
+    .scene{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.02);cursor:pointer}
+
+    /* energy and graph placeholders */
+    .meter{display:flex;flex-direction:column;gap:8px;align-items:center}
+    .meter .bar{width:100%;height:12px;border-radius:8px;background:rgba(255,255,255,0.04);overflow:hidden}
+    .meter .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:40%}
+
+    /* security */
+    .cams{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .cam{height:90px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.06));display:flex;align-items:center;justify-content:center;color:var(--muted)}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+
+    @media (max-width:980px){.layout{grid-template-columns:1fr;}.main-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">V</div>
+      <div>
+        <h1>Villa Command • Dashboard</h1>
+        <p class="lead">Contrôle centralisé : éclairage, clim, volets, irrigation, sécurité et supervision.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar panel">
+        <div class="section">
+          <strong>Pièces</strong>
+          <div class="rooms" id="rooms"></div>
+        </div>
+
+        <div class="section thermo">
+          <strong>Thermostat</strong>
+          <div class="big" id="tempValue">22°</div>
+          <div class="small">Capteur salon • Humidité: <span id="hum">45%</span></div>
+          <input id="tempSlider" type="range" min="16" max="30" value="22" class="slider" />
+        </div>
+
+        <div class="section">
+          <strong>Scènes rapides</strong>
+          <div class="scene-grid" id="scenes">
+            <!-- scenes -->
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <div class="main-grid">
+          <div class="card">
+            <h3>Éclairage & Appareils</h3>
+            <div class="devices" id="devices"></div>
+          </div>
+
+          <div class="card">
+            <h3>Énergie & Consommation</h3>
+            <div class="meter">
+              <div style="width:100%">Usage journalier</div>
+              <div class="bar" aria-hidden><i id="energyBar"></i></div>
+              <div style="width:100%;display:flex;justify-content:space-between;color:var(--muted);font-size:13px"><span id="energyVal">4.2 kWh</span><span id="peakVal">0.9 kW</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Volets & Portes</h3>
+            <div class="devices" id="shutters"></div>
+          </div>
+
+          <div class="card">
+            <h3>Sécurité & Caméras</h3>
+            <div class="cams" id="cams"></div>
+            <div style="margin-top:10px"><button class="btn primary" id="armBtn">Armer le système</button> <button class="btn ghost" id="panicBtn">Panique</button></div>
+          </div>
+        </div>
+
+        <footer>
+          <div>Interface locale • Pour production ajoutez authentification et TLS.</div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // SIMPLE DEMO: UI-only dashboard
+    // Backend contract (suggestion):
+    // - WebSocket ws://<ip>/ws : messages JSON
+    //   -> {cmd:'status'} returns {type:'status', rooms:..., devices:..., temp:22, hum:45}
+    //   -> {cmd:'set', target:'device', id:'light_living', state:1} -> returns ack
+    // - HTTP fallback endpoints:
+    //   GET /api/status -> JSON full state
+    //   POST /api/device {id, state} -> apply
+    // This page uses optimistic UI and simple placeholders. Connect to real backend to operate.
+
+    const ROOMS = ['Salon','Cuisine','Chambre parentale','Chambre 2','Bureau','Salle à manger','Salle de bains','Garage'];
+    const DEVICES = [
+      {id:'light_living',name:'Lumière Salon'}, {id:'light_kitchen',name:'Lumière Cuisine'},
+      {id:'ac_living',name:'Clim Salon'}, {id:'heater_bed',name:'Chauffage chambre'},
+      {id:'sprinkler',name:'Irrigation'}, {id:'oven',name:'Four'}
+    ];
+
+    // build rooms
+    const roomsEl = document.getElementById('rooms');
+    ROOMS.forEach((r,i)=>{
+      const div = document.createElement('div'); div.className='room' + (i===0? ' active':'');
+      div.innerHTML = `<div style='flex:1'><strong>${r}</strong><div style='font-size:12px;color:var(--muted)'>OK</div></div>`;
+      div.addEventListener('click', ()=>{ document.querySelectorAll('.room').forEach(x=>x.classList.remove('active')); div.classList.add('active'); });
+      roomsEl.appendChild(div);
+    });
+
+    // build devices
+    const devEl = document.getElementById('devices');
+    DEVICES.forEach(d=>{
+      const el = document.createElement('div'); el.className='device';
+      const btn = document.createElement('button'); btn.className='btn ghost'; btn.textContent='OFF';
+      btn.addEventListener('click', ()=>{ const on = btn.textContent==='ON'; btn.textContent = on? 'OFF':'ON'; btn.classList.toggle('primary', !on); sendCommand('device', d.id, on?0:1); });
+      el.innerHTML = `<div><strong>${d.name}</strong><div style='font-size:12px;color:var(--muted)'>ID: ${d.id}</div></div>`;
+      el.appendChild(btn);
+      devEl.appendChild(el);
+    });
+
+    // shutters
+    const shutters = [{id:'shutter_1',name:'Volet Salon'},{id:'door_garage',name:'Porte Garage'}];
+    const shEl = document.getElementById('shutters');
+    shutters.forEach(s=>{
+      const el = document.createElement('div'); el.className='device';
+      const btn = document.createElement('button'); btn.className='btn ghost'; btn.textContent='Fermé';
+      btn.addEventListener('click', ()=>{ const open = btn.textContent==='Ouvert'; btn.textContent = open? 'Fermé' : 'Ouvert'; btn.classList.toggle('primary', !open); sendCommand('shutter', s.id, open?0:1); });
+      el.innerHTML = `<div><strong>${s.name}</strong><div style='font-size:12px;color:var(--muted)'>ID: ${s.id}</div></div>`;
+      el.appendChild(btn); shEl.appendChild(el);
+    });
+
+    // cameras placeholders
+    const cams = document.getElementById('cams');
+    for(let i=1;i<=3;i++){ const c=document.createElement('div'); c.className='cam'; c.textContent='Caméra ' + i; cams.appendChild(c); }
+
+    // scenes
+    const scenes = ['Accueil','Absence','Nuit','Soirée'];
+    const scenesEl = document.getElementById('scenes');
+    scenes.forEach(s=>{ const b=document.createElement('div'); b.className='scene'; b.textContent=s; b.addEventListener('click', ()=> toast('Scène '+s+' activée')); scenesEl.appendChild(b); });
+
+    // thermostat slider
+    const tempValue = document.getElementById('tempValue');
+    const tempSlider = document.getElementById('tempSlider');
+    tempSlider.addEventListener('input', ()=>{ tempValue.textContent = tempSlider.value + '°'; sendCommand('thermostat','set', tempSlider.value); });
+
+    // energy bar demo
+    function updateEnergy(val){ document.getElementById('energyBar').style.width = (val*10) + '%'; document.getElementById('energyVal').textContent = (val*1.2).toFixed(1) + ' kWh'; }
+    updateEnergy(4);
+
+    // simple toast
+    const toastEl = document.createElement('div'); toastEl.style.position='fixed'; toastEl.style.right='18px'; toastEl.style.bottom='18px'; toastEl.style.padding='10px 14px'; toastEl.style.borderRadius='10px'; toastEl.style.background='rgba(3,28,38,0.9)'; toastEl.style.color='#dff6ff'; toastEl.style.display='none'; document.body.appendChild(toastEl);
+    function toast(msg, t=1800){ toastEl.textContent=msg; toastEl.style.display='block'; setTimeout(()=>toastEl.style.display='none', t); }
+
+    // send command (placeholder) — replace with real WebSocket/HTTP calls
+    function sendCommand(target, id, state){
+      // Example: WebSocket send {cmd:'set',target:target,id:id,state:state}
+      console.log('CMD',target,id,state);
+      toast('Commande: '+id+' -> '+state);
+    }
+
+    // initial simulation of temperature/humidity updates
+    setInterval(()=>{
+      const temp = (20 + Math.random()*5).toFixed(1);
+      const hum = (40 + Math.random()*20).toFixed(0);
+      document.getElementById('tempValue').textContent = temp + '°';
+      document.getElementById('hum').textContent = hum + '%';
+      updateEnergy( Math.min(9, Math.random()*6 + 2) );
+    },3500);
+
+  </script>
+</body>
+</html>
